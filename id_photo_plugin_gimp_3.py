@@ -85,6 +85,8 @@ class IdPhotoBase(object):
             {'angle': False, 'category': 'pass', 'copys': 1, 'faceheight': 110, 'gray_frame': False, 'height': 150, 'name': 'UA Загранпаспорт ребёнка до 12 лет', 'onlyface': False, 'oval': False, 'overheadheight': 12, 'paper': '10x15', 'print_photo': False, 'to_grayscale': False, 'width': 100, 'url': 'https://dmsu.gov.ua/news/region/16734.html'},
             {'angle': False, 'category': 'pass', 'copys': 1, 'faceheight': 110, 'gray_frame': False, 'height': 150, 'name': 'UA Фото 10x15 для сканирования', 'onlyface': False, 'oval': False, 'overheadheight': 12, 'paper': '10x15', 'print_photo': False, 'to_grayscale': False, 'width': 100, 'url': 'https://zakon.rada.gov.ua/laws/show/z1146-19#Text'},
             {'angle': False, 'category': 'pass', 'copys': 4, 'faceheight': 12, 'gray_frame': False, 'height': 47, 'name': 'RU Паспорт', 'onlyface': True, 'oval': False, 'overheadheight': 5, 'paper': '10x15', 'print_photo': False, 'to_grayscale': False, 'width': 37, 'url': 'https://мвд.рф/mvd/structure1/Glavnie_upravlenija/guvm'},
+            # С 14.01.2021 (приказ МВД № 773, п. 36): 35x45 мм, голова от макушки до подбородка 70-80% высоты (до 36 мм), отступ сверху 5±1 мм. Новый регламент вместо приказа № 773 вступает в силу 31.03.2027.
+            {'angle': False, 'category': 'pass', 'copys': 4, 'faceheight': 34, 'gray_frame': False, 'height': 45, 'name': 'RU Паспорт (с 2021 г. / 35x45)', 'onlyface': False, 'oval': False, 'overheadheight': 5, 'paper': '10x15', 'print_photo': False, 'to_grayscale': False, 'width': 35, 'url': 'http://publication.pravo.gov.ru/Document/View/0001202012310102'},
             {'angle': False, 'category': 'pass', 'copys': 4, 'faceheight': 34, 'gray_frame': False, 'height': 47, 'name': 'RU Загранпаспорт МИД', 'onlyface': False, 'oval': False, 'overheadheight': 4, 'paper': '10x15', 'print_photo': False, 'to_grayscale': False, 'width': 36, 'url': ''},
             # --- Визы ---
             {'angle': False, 'category': 'visa', 'copys': 4, 'faceheight': 34, 'gray_frame': False, 'height': 45, 'name': 'EU Шенген / ICAO (35x45)', 'onlyface': False, 'oval': False, 'overheadheight': 4, 'paper': '10x15', 'print_photo': False, 'to_grayscale': False, 'width': 35, 'url': 'https://eur-lex.europa.eu/eli/reg/2009/810/2024-06-28/eng'},
@@ -344,6 +346,8 @@ class IdPhotoBase(object):
             return
 
         image.resize(paper_width, paper_height, 0, 0)
+        image.set_resolution(res, res)
+        
 
         if self.data['properties']['white_bg']:
             if drawable.is_rgb():
@@ -362,10 +366,13 @@ class IdPhotoBase(object):
 
         w_count_rotate = int(paper_width // layer_new_height)
         h_count_rotate = int(paper_height // layer_new_width)
-        if (w_count_rotate * h_count_rotate) > (w_count * h_count):
+        # Поворачиваем только если без поворота не помещается нужное число копий
+        if (w_count * h_count) < copys and (w_count_rotate * h_count_rotate) > (w_count * h_count):
             rotate_90 = gimp_enum_value(Gimp.RotationType, '_90', 'ROTATE_90', '90', int_fallback=0)
             drawable.transform_rotate_simple(rotate_90, True, 0, 0)
-            drawable.transform_translate(drawable.get_width(), 0)
+            # вращение идёт вокруг центра слоя: возвращаем слой в (0, 0),
+            # иначе сетка уезжает вправо и часть копий обрезается
+            drawable.set_offsets(0, 0)
             layer_new_width, layer_new_height = layer_new_height, layer_new_width
             w_count, h_count = w_count_rotate, h_count_rotate
 
